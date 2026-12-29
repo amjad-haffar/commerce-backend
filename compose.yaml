@@ -1,0 +1,38 @@
+services:
+  api:
+    build: .
+    ports:
+      - "3002:3001"
+    environment:
+      PORT: "3001"
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: commerce
+      PGUSER: commerce
+      PGPASSWORD: commerce_local
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:19
+    environment:
+      POSTGRES_DB: commerce
+      POSTGRES_USER: commerce
+      POSTGRES_PASSWORD: commerce_local
+    volumes:
+      - commerce_postgres:/var/lib/postgresql
+      - type: bind
+        source: ./src/db/init.sql
+        target: /docker-entrypoint-initdb.d/01-init.sql
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "commerce", "-d", "commerce"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  commerce_postgres:
